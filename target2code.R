@@ -38,97 +38,37 @@ graph<-ggplot(change, aes(x=Continent, y=diff_pp))+
 print(graph)
 
 
-european_youth<-neetbycountry|>
-  filter(Continent=='Europe')
-euro_avg<-european_youth|>
-  group_by(Year)|>
-  summarise(neet=mean(neet, na.rm=TRUE))
-
-europe<-ggplot(european_youth, aes(x = Year, y = neet)) +
-  geom_line(aes(group = Entity, colour = "Individual Countries")) +
-  geom_line(data = euro_avg, aes(colour = "European Average"), linewidth = 1) +
-  labs(title = "Progression in the share of youth not in education, employment or training in Europe",
-       x = NULL, y = "NEET rate (%)", colour = NULL) +
-  scale_color_manual(values = c("Individual Countries" = "grey",
-                                "European Average" = "green"))
-print(europe)
-
-
-
-african_youth<-neetbycountry|>
-  filter(Continent=='Africa')
-afr_avg<-african_youth|>
-  group_by(Year)|>
-  summarise(neet=mean(neet, na.rm=TRUE))
-
-africa<-ggplot(african_youth, aes(x = Year, y = neet)) +
-  geom_line(aes(group = Entity, colour = "Individual Countries")) +
-  geom_line(data = afr_avg, aes(colour = "African Average"), linewidth = 1) +
-  labs(title = "Progression in the share of youth not in education, employment or training in Africa",
-       x = NULL, y = "NEET rate (%)", colour = NULL) +
-  scale_color_manual(values = c("Individual Countries" = "grey",
-                                "African Average" = "yellow"))
-print(africa)
-
-
-
-asian_youth<-neetbycountry|>
-  filter(Continent=='Asia')
-asia_avg<-asian_youth|>
-  group_by(Year)|>
-  summarise(neet=mean(neet, na.rm=TRUE))
-
-asia<-ggplot(asian_youth, aes(x = Year, y = neet)) +
-  geom_line(aes(group = Entity, colour = "Individual Countries")) +
-  geom_line(data = asia_avg, aes(colour = "Asian Average"), linewidth = 1) +
-  labs(title = "Progression in the share of youth not in education, employment or training in Asia",
-       x = NULL, y = "NEET rate (%)", colour = NULL) +
-  scale_color_manual(values = c("Individual Countries" = "grey",
-                                "Asian Average" = "green"))
-print(asia)
-
-
-north_american_youth<-neetbycountry|>
-  filter(Continent=='North America')
-na_avg<-north_american_youth|>
-  group_by(Year)|>
-  summarise(neet=mean(neet, na.rm=TRUE))
-
-north_america<-ggplot(north_american_youth, aes(x = Year, y = neet)) +
-  geom_line(aes(group = Entity, colour = "Individual Countries")) +
-  geom_line(data = na_avg, aes(colour = "N. America Average"), linewidth = 1) +
-  labs(title = "Progression in the share of youth not in education, employment or training in N. America",
-       x = NULL, y = "NEET rate (%)", colour = NULL) +
-  scale_color_manual(values = c("grey", "blue"))
-print(north_america)
-
-
-south_american_youth<-neetbycountry|>
-  filter(Continent=='South America')
-sa_avg<-south_american_youth|>
-  group_by(Year)|>
-  summarise(neet=mean(neet, na.rm=TRUE))
-
-south_america<-ggplot(south_american_youth, aes(x = Year, y = neet)) +
-  geom_line(aes(group = Entity, colour = "Individual Countries")) +
-  geom_line(data = sa_avg, aes(colour = "South America Average"), linewidth = 1) +
-  labs(title = "Progression in the share of youth not in education, employment or training in South America",
-       x = NULL, y = "NEET rate (%)", colour = NULL) +
-  scale_color_manual(values = c("grey", "orange"))
-print(south_america)
-
 ggplot(change, aes(x = diff_pp)) +
   geom_histogram(binwidth = 2) +
   geom_vline(xintercept = 0, colour = "red") +
   facet_wrap(~ Continent)
 
-#NEET vs GDP per capita
+plot_continent <- function(cont, avg_colour) {
+  d   <- neetbycountry |> filter(Continent == cont)
+  avg <- d |> group_by(Year) |> summarise(neet = mean(neet, na.rm = TRUE), n = n())
+  
+  ggplot(d, aes(x = Year, y = neet)) +
+    geom_line(aes(group = Entity, colour = "Individual countries"), alpha = 0.6) +
+    geom_line(data = avg, aes(colour = "Continent average"), linewidth = 1) +
+    scale_colour_manual(values = c("Individual countries" = "grey70",
+                                   "Continent average" = avg_colour)) +
+    labs(title = paste("Youth NEET rate in", cont),
+         x = NULL, y = "NEET rate (%)", colour = NULL)
+}
+
+print(plot_continent("Europe","green"))
+print(plot_continent("Africa","orange"))
+print(plot_continent("Asia","red"))
+print(plot_continent("North America","blue"))
+print(plot_continent("South America","pink"))
+
+
 gdp <- read_csv('gdp-per-capita-worldbank.csv') |>
   rename(gdp = 'GDP per capita, PPP (constant 2017 international $)')
 
 neet_gdp <- neetbycountry |>
   inner_join(gdp |> select(Code, Year, gdp), by = c('Code', 'Year')) |>
-  filter(Year >= 2017, Year <= 2019) |>
+  filter(Year >= 2015, Year <= 2020) |>
   group_by(Code) |>
   slice_max(Year) |>
   ungroup()
