@@ -19,14 +19,14 @@ beginning <- neetbycountry |>
   filter(Year >= 2013, Year <= 2015) |>
   group_by(Code) |>
   filter(Year == max(Year)) |>
-  select(Code, Continent, neet_base = neet)
+  select(Code, Entity, Continent, year_base = Year, neet_base = neet)
 
 # end: each country's latest year between 2018 and 2020
 end <- neetbycountry |>
   filter(Year >= 2018, Year <= 2020) |>
   group_by(Code) |>
   filter(Year == max(Year)) |>
-  select(Code, neet_end = neet)
+  select(Code, year_end = Year, neet_end = neet)
 
 # Join them and work out the change
 change <- inner_join(beginning, end, by = "Code") |>
@@ -122,3 +122,34 @@ lowest<-neet_2020|>
   select(Continent, Entity, lowest=neet)
 print(highest)
 print(lowest)
+
+# Which countries cut their NEET rate the most?
+# change is still grouped by Code, so ungroup before sorting the whole table
+biggest_fall <- change |>
+  ungroup() |>
+  arrange(diff_pp) |>
+  slice_head(n = 7)
+
+# Biggest fall in each continent
+biggest_fall_continent <- change |>
+  group_by(Continent) |>
+  slice_min(diff_pp, n = 1)
+
+# GDP per capita in the same baseline and endline years, to link the fall to the economy
+gdp_small <- select(gdp, Code, Year, gdp)
+reducers <- biggest_fall |>
+  left_join(gdp_small, by = c("Code", "year_base" = "Year")) |>
+  rename(gdp_base = gdp) |>
+  left_join(gdp_small, by = c("Code", "year_end" = "Year")) |>
+  rename(gdp_end = gdp) |>
+  mutate(gdp_growth = (gdp_end / gdp_base - 1) * 100)
+
+# Covid check: did their NEET rate jump in 2020?
+covid_check <- neetbycountry |>
+  filter(Code %in% reducers$Code, Year %in% c(2019, 2020)) |>
+  select(Entity, Year, neet) |>
+  pivot_wider(names_from = Year, values_from = neet, names_prefix = "neet_")
+
+print(select(reducers, Entity, Continent, year_base, year_end, neet_base, neet_end, diff_pp, gdp_growth))
+print(biggest_fall_continent)
+print(covid_check)
