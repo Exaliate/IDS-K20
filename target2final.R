@@ -153,3 +153,51 @@ covid_check <- neetbycountry |>
 print(select(reducers, Entity, Continent, year_base, year_end, neet_base, neet_end, diff_pp, gdp_growth))
 print(biggest_fall_continent)
 print(covid_check)
+
+# Bar chart of the biggest falls (Trinidad and Tobago flagged as a likely measurement change)
+reducers_graph <- ggplot(reducers, aes(x = diff_pp, y = reorder(Entity, -diff_pp), fill = Code == "TTO")) +
+  geom_col() +
+  scale_fill_manual(values = c("FALSE" = "steelblue", "TRUE" = "grey70"), guide = "none") +
+  labs(title = "Countries that cut youth NEET the most, 2015 to 2020",
+       x = "Change in NEET rate (percentage points)", y = NULL)
+print(reducers_graph)
+
+
+# Numbers quoted on the slides
+# How many countries cut NEET at all, by 2 points or more (our "substantially" threshold), or by 5 or more
+n_countries <- nrow(change)
+n_fell <- sum(change$diff_pp < 0)
+n_fell_2 <- sum(change$diff_pp <= -2)
+n_fell_5 <- sum(change$diff_pp <= -5)
+n_rose_2 <- sum(change$diff_pp >= 2)
+median_change <- median(change$diff_pp)
+
+# Covid check: end the window in 2017-2019 instead of 2018-2020
+end_pre_covid <- neetbycountry |>
+  filter(Year >= 2017, Year <= 2019) |>
+  group_by(Code) |>
+  filter(Year == max(Year)) |>
+  select(Code, neet_end = neet)
+change_pre_covid <- inner_join(select(beginning, Code, neet_base), end_pre_covid, by = "Code") |>
+  mutate(diff_pp = neet_end - neet_base)
+share_fell_pre_covid <- mean(change_pre_covid$diff_pp < 0)
+
+# Strength of the GDP and NEET link (GDP on a log scale, as in the graph)
+r_gdp_neet <- cor(log10(neet_gdp$gdp), neet_gdp$neet)
+gdp_model <- lm(neet ~ log10(gdp), data = neet_gdp)
+r_squared <- summary(gdp_model)$r.squared
+medians_by_continent <- neet_gdp |>
+  group_by(Continent) |>
+  summarise(median_gdp = median(gdp), median_neet = median(neet))
+
+# Least developed countries (our supplementary UN list): how many with data reduced NEET?
+ldc <- read_csv("least-developed-countries.csv")
+ldc_change <- change |>
+  filter(Code %in% ldc$Code)
+ldc_reduced <- sum(ldc_change$reduced)
+
+cat(n_fell, "of", n_countries, "fell;", n_fell_2, "by 2+ points;", n_fell_5, "by 5+;", n_rose_2, "rose by 2+; median change", round(median_change, 2), "\n")
+cat("Ending in 2017-2019:", round(share_fell_pre_covid * 100), "% of", nrow(change_pre_covid), "countries fell\n")
+cat("r =", round(r_gdp_neet, 2), " R2 =", round(r_squared, 2), " slope per tenfold GDP =", round(coef(gdp_model)[2], 1), " n =", nrow(neet_gdp), "\n")
+print(medians_by_continent)
+cat(ldc_reduced, "of", nrow(ldc_change), "least developed countries with data reduced NEET\n")
