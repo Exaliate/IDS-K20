@@ -107,3 +107,18 @@ gdp_graph <- ggplot(neet_gdp, aes(x = gdp, y = neet)) +
        x = "GDP per capita, PPP (2017 $, log scale)",
        y = "NEET rate (%)")
 print(gdp_graph)
+
+#highest and lowest youth NEET rate in each continent
+neet_2020<-neetbycountry|>
+  filter(Year==2020)
+highest<-neet_2020|>
+  group_by(Continent)|>
+  filter(neet==max(neet))|>
+  select(Continent, Entity, highest=neet)
+
+lowest<-neet_2020|>
+  group_by(Continent)|>
+  filter(neet==min(neet))|>
+  select(Continent, Entity, lowest=neet)
+print(highest)
+print(lowest)
